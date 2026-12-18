@@ -2,6 +2,8 @@
 
 Version 0.2.0, reviewed 29 October 2026. Every item of the project's hardening checklist is listed with a status and the evidence behind it. Tests named here run in CI (`cargo test --workspace`, the browser test `tools/e2e/ui.test.mjs` and the cross check `tools/crosscheck.py`).
 
+**Not yet covered by this review.** 0.3.0 added German and Turkish as interface languages, and 0.4.0 added the native app window (the system web view on macOS and Windows, described in [THREAT_MODEL.md](THREAT_MODEL.md) section 5). Neither change has been checked against the checklist below; the rows here still reflect only the 0.2.0 browser-only design. Until a reviewer re-runs this checklist for the app window and the per-language error messages, treat its findings as applying to the local-server and browser-interface parts of CIPHERIS only.
+
 **Status values**
 
 | Status | Meaning |
