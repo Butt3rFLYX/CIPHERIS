@@ -4,6 +4,7 @@
 
 ### Project
 * Fixed: `Cargo.toml` and the READMEs still declared the licence as MIT after it was changed to a proprietary licence; they now point to `LICENSE` instead.
+* Fixed: switching to `license-file` broke `cargo deny check licenses` in CI, because it tried to match the proprietary licence text against known SPDX licences. The workspace crates are unpublished, so `cargo deny` now skips them for this check.
 
 ## 0.4.0 (2026-11-17): own app window
 
