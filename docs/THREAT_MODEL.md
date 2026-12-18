@@ -1,6 +1,6 @@
 # CIPHERIS threat model
 
-Status: version 0.2.0, 29 October 2026. A measure counts as implemented only when code and a test exist; the evidence for each one is in [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+Status: version 0.4.0, 17 November 2026 (updated for the native app window; the 0.2.0 content below was not otherwise revisited). A measure counts as implemented only when code and a test exist; the evidence for each one is in [SECURITY_REVIEW.md](SECURITY_REVIEW.md), which still reflects only 0.2.0 — see its note at the top.
 
 ## 1. Two separate questions
 

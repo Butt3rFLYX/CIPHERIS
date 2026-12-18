@@ -2,6 +2,8 @@
 
 Version 0.2.0, reviewed 29 October 2026. Every item of the project's hardening checklist is listed with a status and the evidence behind it. Tests named here run in CI (`cargo test --workspace`, the browser test `tools/e2e/ui.test.mjs` and the cross check `tools/crosscheck.py`).
 
+**Not yet covered by this review.** Every row below still reflects the 0.2.0 state reviewed on 29 October 2026, not what shipped since. In particular: 0.3.0 added German and Turkish as interface languages, including translated error messages from the local server, and 0.4.0 added the native app window (the system web view on macOS and Windows, described in [THREAT_MODEL.md](THREAT_MODEL.md) section 5) — neither is checked against the rows in sections 3 and 8 below, which were written for the browser-tab design only. The dependency rows in section 7 and acceptance criterion 7 are also stale: they say no RustSec advisory applies to any locked crate as of 29 October 2026, but CHANGELOG.md's Unreleased section records that `cookie` and `url` (pulled in by the web view crate added in 0.4.0) were later found to be affected by RUSTSEC-2026-0594 and RUSTSEC-2026-0592 and have since been updated. Read this whole document as a historical 0.2.0 snapshot until a reviewer re-runs it end to end for 0.3.0 and 0.4.0.
+
 **Status values**
 
 | Status | Meaning |
