@@ -6,6 +6,9 @@
 * Fixed: `Cargo.toml` and the READMEs still declared the licence as MIT after it was changed to a proprietary licence; they now point to `LICENSE` instead.
 * Fixed: switching to `license-file` broke `cargo deny check licenses` in CI, because it tried to match the proprietary licence text against known SPDX licences. The workspace crates are unpublished, so `cargo deny` now skips them for this check.
 
+### Security
+* Fixed: `cookie` 0.18.2 (pulled in by the web view crate) was affected by [RUSTSEC-2026-0594](https://rustsec.org/advisories/RUSTSEC-2026-0594.html), and `url` 2.5.8 by [RUSTSEC-2026-0592](https://rustsec.org/advisories/RUSTSEC-2026-0592.html). Updated to 0.18.4 and 2.5.9.
+
 ## 0.4.0 (2026-11-17): own app window
 
 ### Interface
