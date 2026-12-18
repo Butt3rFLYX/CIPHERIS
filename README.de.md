@@ -63,4 +63,4 @@ CIPHERIS wurde noch nicht extern auf Sicherheit geprüft. Mehr Details (Englisch
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE).
+Proprietär, kostenlos für den persönlichen Gebrauch; siehe [LICENSE](LICENSE) (Englisch).

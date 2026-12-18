@@ -3,7 +3,7 @@ name = "cipheris_core"
 description = "CIPHERIS cryptographic envelope: Argon2id key wrapping and XChaCha20 Poly1305 authenticated encryption"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 authors.workspace = true
 publish.workspace = true
 

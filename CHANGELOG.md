@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Project
+* Fixed: `Cargo.toml` and the READMEs still declared the licence as MIT after it was changed to a proprietary licence; they now point to `LICENSE` instead.
+
 ## 0.4.0 (2026-11-17): own app window
 
 ### Interface

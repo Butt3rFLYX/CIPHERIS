@@ -63,4 +63,4 @@ CIPHERIS henüz bağımsız bir güvenlik denetiminden geçmedi. Ayrıntılar (�
 
 ## Lisans
 
-MIT, bkz. [LICENSE](LICENSE).
+Özel mülkiyet, kişisel kullanım için ücretsiz; bkz. [LICENSE](LICENSE) (İngilizce).

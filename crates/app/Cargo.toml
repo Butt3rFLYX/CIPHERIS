@@ -3,7 +3,7 @@ name = "cipheris"
 description = "CIPHERIS desktop app: local offline interface in its own window"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 authors.workspace = true
 publish.workspace = true
 

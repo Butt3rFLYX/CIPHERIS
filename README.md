@@ -101,4 +101,4 @@ The continuous integration in `.github/workflows/ci.yml` runs all of this on Lin
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). IBM Plex Mono is included under the SIL Open Font License, see `crates/app/ui/fonts/OFL.txt`.
+Proprietary, free for personal use; see [LICENSE](LICENSE). IBM Plex Mono is included under the SIL Open Font License, see `crates/app/ui/fonts/OFL.txt`.
