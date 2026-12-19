@@ -255,6 +255,58 @@ fn unsupported_methods_and_framing_are_refused() {
     assert_eq!(r.status, 431);
 }
 
+/// Parser rules that keep two readers of the same request from seeing
+/// different headers or bodies. Each refused request differs from an
+/// accepted one in exactly one place, so the 400 or 431 comes from that rule.
+#[test]
+fn malformed_request_heads_are_refused() {
+    let (_r, addr, _) = server(Config::default());
+    let head = |line: &str, extra: &str| format!("{line}\r\nHost: {addr}\r\n{extra}\r\n");
+    let status = |raw: String| send(addr, raw.as_bytes()).status;
+
+    // Control cases: the same shapes, well formed, are served.
+    assert_eq!(status(head("GET / HTTP/1.1", "Content-Length: 0\r\n")), 200);
+    assert_eq!(status(head("GET /?q=1 HTTP/1.0", "X-A: b\r\n")), 200);
+
+    // Content-Length must be plain decimal digits, at most 12 of them.
+    for value in ["+0", "-1", "0x0", "1 0", "", "0000000000000"] {
+        let raw = head("GET / HTTP/1.1", &format!("Content-Length: {value}\r\n"));
+        assert_eq!(status(raw), 400, "Content-Length: {value:?}");
+    }
+    // A space before the colon would let another parser read a different name.
+    assert_eq!(
+        status(head("GET / HTTP/1.1", "Content-Length : 0\r\n")),
+        400
+    );
+    assert_eq!(status(head("GET / HTTP/1.1", ": empty-name\r\n")), 400);
+    assert_eq!(status(head("GET / HTTP/1.1", "No-Colon\r\n")), 400);
+    // Obsolete line folding (RFC 9112, section 5.2). The missing colon rule
+    // above refuses these too, so this pins the outcome, not which check fires.
+    assert_eq!(status(head("GET / HTTP/1.1", "X-A: b\r\n c\r\n")), 400);
+    assert_eq!(status(head("GET / HTTP/1.1", "X-A: b\r\n\tc\r\n")), 400);
+
+    // Request targets: origin form only, no control bytes, exact shape.
+    for line in [
+        "GET http://127.0.0.1/ HTTP/1.1",
+        "GET * HTTP/1.1",
+        "GET /a\u{1}b HTTP/1.1",
+        "GET /a\tb HTTP/1.1",
+        "GET  / HTTP/1.1",
+        "GET / HTTP/1.1 extra",
+        "get / HTTP/1.1",
+    ] {
+        assert_eq!(status(head(line, "")), 400, "{line:?}");
+    }
+    let mut raw = b"GET /\xff HTTP/1.1\r\nHost: ".to_vec();
+    raw.extend_from_slice(format!("{addr}\r\n\r\n").as_bytes());
+    assert_eq!(send(addr, &raw).status, 400);
+
+    // At most 64 header lines, Host included.
+    let many = |n: usize| (0..n).map(|i| format!("X-{i}: v\r\n")).collect::<String>();
+    assert_eq!(status(head("GET / HTTP/1.1", &many(63))), 200);
+    assert_eq!(status(head("GET / HTTP/1.1", &many(64))), 431);
+}
+
 #[test]
 fn oversized_bodies_are_refused_before_reading() {
     let (_r, addr, code) = server(Config::default());
