@@ -104,3 +104,87 @@ impl Session {
         Duration::from_secs(now.saturating_sub(self.last_seen.load(Ordering::Relaxed)))
     }
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    fn is_lower_hex_64(s: &str) -> bool {
+        s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    }
+
+    #[test]
+    fn ct_eq_compares_whole_secrets() {
+        assert!(ct_eq(b"", b""));
+        assert!(ct_eq(b"abc", b"abc"));
+        assert!(!ct_eq(b"abc", b"abd"));
+        assert!(!ct_eq(b"abc", b"ab"));
+        assert!(!ct_eq(b"ab", b"abc"));
+        assert!(!ct_eq(b"", b"a"));
+    }
+
+    #[test]
+    fn new_session_has_fresh_independent_secrets() {
+        let s = Session::new(4242).unwrap();
+        assert_eq!(s.host, "127.0.0.1:4242");
+        assert_eq!(s.origin, "http://127.0.0.1:4242");
+        assert_eq!(s.cookie_name, "cipheris_4242");
+        let code = s.launch_code().unwrap();
+        assert!(is_lower_hex_64(&code));
+        assert!(is_lower_hex_64(&s.token));
+        assert_ne!(code.as_str(), s.token.as_str());
+        let other = Session::new(4242).unwrap();
+        assert_ne!(other.token.as_str(), s.token.as_str());
+    }
+
+    #[test]
+    fn launch_code_is_redeemed_only_whole_and_only_once() {
+        let s = Session::new(4242).unwrap();
+        let code = s.launch_code().unwrap();
+        // Wrong, truncated or extended codes fail and do not use the code up.
+        assert!(s.redeem(b"").is_none());
+        assert!(s.redeem(&code.as_bytes()[..63]).is_none());
+        assert!(s.redeem(format!("{}0", code.as_str()).as_bytes()).is_none());
+        assert!(s.redeem(code.to_uppercase().as_bytes()).is_none());
+        assert!(s.launch_code().is_some());
+        let cookie = s.redeem(code.as_bytes()).unwrap();
+        assert_eq!(
+            cookie,
+            format!(
+                "cipheris_4242={}; Path=/; HttpOnly; SameSite=Strict",
+                s.token.as_str()
+            )
+        );
+        assert!(s.launch_code().is_none());
+        assert!(s.redeem(code.as_bytes()).is_none());
+    }
+
+    #[test]
+    fn only_the_exact_session_cookie_authorizes() {
+        let s = Session::new(4242).unwrap();
+        let t = s.token.as_str();
+        let ok = |h: &str| s.authorized(Some(h));
+        assert!(!s.authorized(None));
+        assert!(!ok(""));
+        assert!(ok(&format!("cipheris_4242={t}")));
+        // Among other cookies, with the usual "; " separators.
+        assert!(ok(&format!("a=1; cipheris_4242={t}; b=2")));
+        assert!(ok(&format!("a=1;cipheris_4242={t}")));
+        // Another port's cookie, or a name that only contains ours.
+        assert!(!ok(&format!("cipheris_4243={t}")));
+        assert!(!ok(&format!("cipheris_424={t}")));
+        assert!(!ok(&format!("xcipheris_4242={t}")));
+        assert!(!ok(&format!("cipheris_4242x={t}")));
+        // Values that are close to the token but not equal to it.
+        assert!(!ok("cipheris_4242="));
+        assert!(!ok(&format!("cipheris_4242={}", &t[..63])));
+        assert!(!ok(&format!("cipheris_4242={t}0")));
+        assert!(!ok(&format!("cipheris_4242={t}=")));
+        assert!(!ok(&format!("cipheris_4242=\"{t}\"")));
+        assert!(!ok(&format!("cipheris_4242={}", t.to_uppercase())));
+        // The token alone, without the cookie name, is not enough.
+        assert!(!ok(t));
+        assert!(!ok(&format!("{t}=cipheris_4242")));
+    }
+}
