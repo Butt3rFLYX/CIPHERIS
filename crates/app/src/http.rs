@@ -149,7 +149,13 @@ pub fn read_request(
     }
     // Headers that carry security decisions must appear at most once, so no
     // two parts of a stack can read different values.
-    for name in ["content-length", "origin", "cookie", "x-cipheris"] {
+    for name in [
+        "content-length",
+        "origin",
+        "cookie",
+        "x-cipheris",
+        "sec-fetch-site",
+    ] {
         if count(name) > 1 {
             return Err(ReadError::BadRequest);
         }
@@ -271,7 +277,8 @@ impl Response {
 }
 
 const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; \
-font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; \
+require-trusted-types-for 'script'; trusted-types 'none'";
 
 fn reason(status: u16) -> &'static str {
     match status {

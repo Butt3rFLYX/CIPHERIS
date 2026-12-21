@@ -87,10 +87,13 @@ fn serves_the_interface_with_strict_headers() {
     let (_r, addr, _) = server(Config::default());
     let r = get(addr, "/", "");
     assert_eq!(r.status, 200);
-    assert!(r
-        .header("content-security-policy")
-        .unwrap()
-        .contains("default-src 'none'"));
+    let csp = r.header("content-security-policy").unwrap();
+    assert!(csp.contains("default-src 'none'"), "{csp}");
+    // No script may write HTML or code into the page.
+    assert!(
+        csp.contains("require-trusted-types-for 'script'") && csp.contains("trusted-types 'none'"),
+        "{csp}"
+    );
     assert_eq!(r.header("cache-control").unwrap(), "no-store");
     assert_eq!(r.header("x-frame-options").unwrap(), "DENY");
     for path in [
@@ -148,6 +151,32 @@ fn api_needs_origin_custom_header_and_session() {
         post(addr, "/api/status", &api(addr, &cookie), b"").status,
         200
     );
+}
+
+#[test]
+fn fetch_metadata_must_say_same_origin() {
+    let (_r, addr, code) = server(Config::default());
+    let cookie = login(addr, &code);
+    let with = |site: &str| format!("{}Sec-Fetch-Site: {site}\r\n", api(addr, &cookie));
+    // What browsers send from the interface itself.
+    assert_eq!(
+        post(addr, "/api/status", &with("same-origin"), b"").status,
+        200
+    );
+    // Anything else is refused, even with a valid session.
+    for site in ["same-site", "cross-site", "none", "", "Same-Origin"] {
+        assert_eq!(
+            post(addr, "/api/status", &with(site), b"").status,
+            403,
+            "Sec-Fetch-Site: {site}"
+        );
+    }
+    // Twice is malformed, so no two readers can see different values.
+    let twice = format!(
+        "{}Sec-Fetch-Site: same-origin\r\nSec-Fetch-Site: same-origin\r\n",
+        api(addr, &cookie)
+    );
+    assert_eq!(post(addr, "/api/status", &twice, b"").status, 400);
 }
 
 #[test]

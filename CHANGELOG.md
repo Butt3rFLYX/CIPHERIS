@@ -7,6 +7,11 @@
 * Fixed: switching to `license-file` broke `cargo deny check licenses` in CI, because it tried to match the proprietary licence text against known SPDX licences. The workspace crates are unpublished, so `cargo deny` now skips them for this check.
 
 ### Security
+* Hardened: parsing a key now wipes its intermediate buffers on every path, including keys rejected as typos; before, the decoded symbols stayed in memory until reused.
+* Hardened: two keys are compared in constant time.
+* Hardened: API calls from a browser that sends `Sec-Fetch-Site` are refused unless it reports `same-origin`, in addition to the `Origin`, custom header and cookie checks. The header may appear only once.
+* Hardened: the Content Security Policy enforces Trusted Types with no policy allowed, so no script can write HTML or code into the page, even if a future change used an unsafe DOM API by mistake.
+* CI: the browser test installs an exact Playwright version without install scripts instead of the newest 1.x.
 * Fixed: `cookie` 0.18.2 (pulled in by the web view crate) was affected by [RUSTSEC-2026-0594](https://rustsec.org/advisories/RUSTSEC-2026-0594.html), and `url` 2.5.8 by [RUSTSEC-2026-0592](https://rustsec.org/advisories/RUSTSEC-2026-0592.html). Updated to 0.18.4 and 2.5.9.
 
 ## 0.4.0 (2026-11-17): own app window

@@ -430,3 +430,17 @@ fn messages_contain_no_dashes_or_secrets() {
         );
     }
 }
+
+#[test]
+fn key_equality_compares_every_byte() {
+    let a = SecretKey::from_bytes([7u8; 16]);
+    assert!(a == SecretKey::from_bytes([7u8; 16]));
+    for i in 0..16 {
+        let mut b = [7u8; 16];
+        b[i] ^= 0x80;
+        assert!(a != SecretKey::from_bytes(b), "byte {i}");
+    }
+    // A parsed key equals the key it was printed from.
+    let k = SecretKey::generate().unwrap();
+    assert!(SecretKey::parse(&k.to_display_string()).unwrap() == k);
+}

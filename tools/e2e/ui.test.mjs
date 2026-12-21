@@ -1,7 +1,7 @@
 // Browser test of the CIPHERIS interface.
 //
 //   cargo build --release
-//   npm install --no-save playwright@1 && npx playwright install chromium
+//   npm install --no-save --ignore-scripts playwright@1.66.1 && npx playwright install chromium
 //   node tools/e2e/ui.test.mjs target/release/cipheris [screenshot dir] [large png]
 //
 // Starts the app without opening a browser, drives it with Chromium and
@@ -207,6 +207,7 @@ for (const [locale, word] of [["de-DE", "verstecken"], ["tr-TR", "gizle"], ["fr-
 // Security headers as the browser sees them
 const res = await page.request.get(origin + "/");
 check(res.headers()["content-security-policy"].includes("script-src 'self'"), "CSP present");
+check(res.headers()["content-security-policy"].includes("require-trusted-types-for 'script'"), "Trusted Types enforced");
 const cross = await page.request.post(origin + "/api/status", { headers: { Origin: "http://evil.example", "X-Cipheris": "1" } });
 check(cross.status() === 403, "foreign origin refused");
 

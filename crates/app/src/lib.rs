@@ -12,7 +12,8 @@
 //!    present `Origin` must be exactly this origin.
 //! 5. The interface is unlocked once through a one time launch link; every
 //!    API call then needs the session cookie, the same origin `Origin`
-//!    header and the custom `X-Cipheris` header ([`session`]).
+//!    header and the custom `X-Cipheris` header ([`session`]). A browser
+//!    that sends `Sec-Fetch-Site` must report `same-origin`.
 //!    Checks 4 and 5 run on the request head, before any body is read.
 //! 6. At most two image operations run at once.
 //! 7. Strict Content Security Policy and no caching on every response.
@@ -229,7 +230,14 @@ impl Server {
             Method::Post if req.path.starts_with("/api/") => {
                 // Browsers always send Origin on POST; anything without it is
                 // not our page.
-                if origin.is_none() || req.header("x-cipheris") != Some("1") {
+                // Browsers that send fetch metadata must also call it a same
+                // origin request; a missing header (older browsers, other
+                // clients) is left to the checks above and below.
+                let site = req.header("sec-fetch-site");
+                if origin.is_none()
+                    || req.header("x-cipheris") != Some("1")
+                    || site.is_some_and(|s| s != "same-origin")
+                {
                     return Admit::Refuse(Response::text(
                         403,
                         "Requests from other sites are refused.",

@@ -46,12 +46,12 @@ Kerckhoffs' principle applies: the attacker knows the source code, the file form
 
 ## 5. Trust boundaries
 
-1. **Browser to local server.** Every API call needs the session cookie, the exact origin and a custom header; the host must be `127.0.0.1:<port>`. All of this is checked on the request head, so a refused request never gets its body read.
+1. **Browser to local server.** Every API call needs the session cookie, the exact origin and a custom header, and a browser that sends `Sec-Fetch-Site` must report `same-origin`; the host must be `127.0.0.1:<port>`. All of this is checked on the request head, so a refused request never gets its body read.
 2. **File to decoder.** All bytes are hostile until size, dimensions and format are checked; decoding is bounded and never panics.
 3. **Extracted bits to crypto core.** Extracted data is untrusted until AEAD authentication succeeds.
 4. **App to operating system.** Random numbers, memory and process isolation depend on the OS.
 5. **App window (macOS, Windows).** The system web view runs in private mode (no history, cache or cookies on disk), may navigate only to the local server and its own `blob:` addresses, opens no new windows and has no developer tools. Saved pictures go to the Downloads folder.
-5. **Build system to release.** Locked dependencies, pinned CI actions, checksums and an SBOM reduce, but do not remove, supply chain risk.
+6. **Build system to release.** Locked dependencies, pinned CI actions, checksums and an SBOM reduce, but do not remove, supply chain risk.
 
 ## 6. Scenarios
 

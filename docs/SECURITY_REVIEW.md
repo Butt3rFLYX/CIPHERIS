@@ -150,7 +150,7 @@ Reading: on two of three photos LSB matching preserves the fingerprint clearly b
 | Session bound access tokens | Fixed | one time launch code and HttpOnly cookie |
 | No secrets in URLs | Fixed | the only secret ever in a URL is the launch code in `/launch/<code>`: it works once, expires after 2 minutes and is replaced by `/` through a redirect before the page loads; test `launch_link_works_exactly_once`, browser check "launch link cannot be used twice" |
 | Disable caching of sensitive responses | Done | `Cache-Control: no-store` on every response |
-| Content Security Policy | Done | `default-src 'none'`, scripts and styles only from the app; browser check "CSP present" |
+| Content Security Policy | Done | `default-src 'none'`, scripts and styles only from the app, Trusted Types enforced with no policy allowed (added after 0.4.0); browser checks "CSP present" and "Trusted Types enforced" |
 | Check XSS protection | Done | all dynamic text goes through `textContent`; no inline script or style is allowed by the CSP |
 | Check clickjacking protection | Done | `frame-ancestors 'none'` and `X-Frame-Options: DENY` |
 | No unchecked file paths | Done | assets are compiled into the binary (`assets.rs`); test `no_path_reaches_the_file_system` |
