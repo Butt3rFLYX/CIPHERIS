@@ -22,8 +22,21 @@ const CHECK_CHARS: usize = 2;
 const TOTAL_CHARS: usize = DATA_CHARS + CHECK_CHARS;
 
 /// A randomly generated secret key. Wiped from memory when dropped.
-#[derive(Clone, PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
+#[derive(Clone, Zeroize, ZeroizeOnDrop)]
 pub struct SecretKey([u8; KEY_BYTES]);
+
+/// Constant time, so comparing keys never reveals how many bytes match.
+impl PartialEq for SecretKey {
+    fn eq(&self, other: &Self) -> bool {
+        self.0
+            .iter()
+            .zip(other.0.iter())
+            .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+            == 0
+    }
+}
+
+impl Eq for SecretKey {}
 
 impl SecretKey {
     /// Draws a fresh key from the operating system CSPRNG. A failing random
@@ -39,7 +52,11 @@ impl SecretKey {
     /// Parses the text form. Returns [`StegoError::InvalidKey`] on any
     /// formatting or checksum error.
     pub fn parse(text: &str) -> Result<Self, StegoError> {
-        let mut symbols = Vec::with_capacity(TOTAL_CHARS);
+        // The symbols and bytes below are the key itself: both buffers are
+        // wiped on every return, also when the text turns out to be invalid.
+        // Their capacity is never exceeded, so they never reallocate and
+        // leave no unwiped copy behind.
+        let mut symbols = Zeroizing::new(Vec::with_capacity(TOTAL_CHARS + 1));
         for c in text.chars() {
             if c == '-' || c.is_whitespace() {
                 continue;
@@ -65,7 +82,7 @@ impl SecretKey {
         // 26 symbols * 5 bits = 130 bits; the last two must be zero.
         let mut acc: u32 = 0;
         let mut nbits = 0;
-        let mut out = Vec::with_capacity(KEY_BYTES + 1);
+        let mut out = Zeroizing::new(Vec::with_capacity(KEY_BYTES + 1));
         for &s in &symbols[..DATA_CHARS] {
             acc = (acc << 5) | s as u32;
             nbits += 5;
@@ -76,13 +93,10 @@ impl SecretKey {
             }
         }
         if out.len() != KEY_BYTES || acc != 0 {
-            out.zeroize();
             return Err(StegoError::InvalidKey);
         }
-        let mut key = [0u8; KEY_BYTES];
-        key.copy_from_slice(&out);
-        out.zeroize();
-        let key = Self(key);
+        let mut key = Self([0u8; KEY_BYTES]);
+        key.0.copy_from_slice(&out);
         if key.checksum() != [symbols[DATA_CHARS], symbols[DATA_CHARS + 1]] {
             return Err(StegoError::InvalidKey);
         }
