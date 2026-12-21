@@ -204,6 +204,44 @@ mod tests {
     }
 
     #[test]
+    fn i_and_l_are_read_as_one() {
+        let k = (0..)
+            .map(|_| SecretKey::generate().unwrap())
+            .find(|k| k.to_display_string().contains('1'))
+            .unwrap();
+        let s = k.to_display_string();
+        for typo in ["I", "i", "L", "l"] {
+            assert_eq!(
+                SecretKey::parse(&s.replace('1', typo)).unwrap(),
+                k,
+                "{typo}"
+            );
+        }
+    }
+
+    #[test]
+    fn nonzero_padding_bits_are_rejected() {
+        // The 26th symbol carries the last 3 key bits plus 2 padding bits that
+        // must be zero. Setting a padding bit leaves the key bytes and therefore
+        // the checksum unchanged, so only the padding check can refuse it.
+        for _ in 0..50 {
+            let k = SecretKey::generate().unwrap();
+            let s = k.to_display_string().replace(' ', "");
+            let mut chars: Vec<char> = s.chars().collect();
+            let last = ALPHABET
+                .iter()
+                .position(|&a| char::from(a) == chars[DATA_CHARS - 1])
+                .unwrap();
+            assert_eq!(last & 3, 0);
+            for pad in 1..4 {
+                chars[DATA_CHARS - 1] = char::from(ALPHABET[last | pad]);
+                let t: String = chars.iter().collect();
+                assert!(SecretKey::parse(&t).is_err(), "{t}");
+            }
+        }
+    }
+
+    #[test]
     fn keys_are_unique() {
         let mut seen = std::collections::HashSet::new();
         for _ in 0..10_000 {
